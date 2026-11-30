@@ -1,170 +1,114 @@
 package util
 
 import (
-	"bufio"
-	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
 
-const (
-	absoluteInputDirPath = "../../../.inputs"
-)
-
-// getInputFromCwdPath uses the current working directory main.go `<repo>/go/<year>/day<number>/main.go`
-// to get the file path for the input file
-// which is expected to the in the `<repo>/.inputs/<year>/day<number>.txt` format
-func getInputFromCwdPath() (string, error) {
-	currentWorkingDirectory, err := os.Getwd()
-	if err != nil {
-		return "", errors.New("Could not get current working directory")
-	}
-
-	filePathInfo := strings.Split(currentWorkingDirectory, "/")
-	inputInfo := filePathInfo[len(filePathInfo)-2:]
-	inputPath := fmt.Sprintf("%v/%v.txt", absoluteInputDirPath, strings.Join(inputInfo, "/"))
-	return inputPath, nil
+// RepoRoot is the root of the repository (the folder that holds go/, js/ and inputs/).
+// It is worked out from where this file lives, so it does not depend on the current directory.
+func RepoRoot() string {
+	_, thisFile, _, _ := runtime.Caller(0) // <repo>/go/util/get-input.go
+	return filepath.Join(filepath.Dir(thisFile), "..", "..")
 }
 
-// readFile uses file path to read a file and returns the file to be used as desired.
-// It is advised to call closeFile anywhere readFile is called
-func readFile(filepath string) (*os.File, func(), error) {
-	file, err := os.Open(filepath)
-	if err != nil {
-		return nil, nil, errors.New("Unable to read file")
+// InputPath returns the input file for the solution that is running.
+//
+// A solution in <repo>/go/<year>/day<n>/ reads <repo>/inputs/<year>/day<n>.txt.
+// It finds the solution's folder from the call stack, so it works whatever folder
+// you run it from. Set AOC_INPUT to a file path to read that file instead
+// (handy for the example input from the puzzle text).
+func InputPath() (string, error) {
+	if override := os.Getenv("AOC_INPUT"); override != "" {
+		return override, nil
 	}
 
-	closeFile := func() {
-		defer file.Close()
+	utilDir := filepath.Join(RepoRoot(), "go", "util")
+	pcs := make([]uintptr, 32)
+	frames := runtime.CallersFrames(pcs[:runtime.Callers(1, pcs)])
+	for {
+		frame, more := frames.Next()
+		dir := filepath.Dir(frame.File)
+		if frame.File != "" && filepath.Clean(dir) != filepath.Clean(utilDir) {
+			day := filepath.Base(dir)
+			year := filepath.Base(filepath.Dir(dir))
+			return filepath.Join(RepoRoot(), "inputs", year, day+".txt"), nil
+		}
+		if !more {
+			return "", fmt.Errorf("could not work out which day is running")
+		}
 	}
-	return file, closeFile, nil
 }
 
+// ReadInput returns the whole input file as one string, without the trailing newline.
+func ReadInput() (string, error) {
+	path, err := InputPath()
+	if err != nil {
+		return "", err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("reading input: %w", err)
+	}
+	return strings.TrimRight(string(data), "\n"), nil
+}
+
+// ReadOneLineFile returns the last line of the input (most one-line inputs only have one).
 func ReadOneLineFile() (string, error) {
-	var inputLine string
-	filepath, err := getInputFromCwdPath()
-	if err != nil {
-		return inputLine, err
+	lines, err := ReadMultiLinesFile()
+	if err != nil || len(lines) == 0 {
+		return "", err
 	}
-
-	file, closeFile, err := readFile(filepath)
-	defer closeFile()
-	if err != nil {
-		return inputLine, err
-	}
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		inputLine = scanner.Text()
-	}
-	return inputLine, nil
+	return lines[len(lines)-1], nil
 }
 
-// ReadMultiLinesFile reads and returns the input for cwd as slice of string
+// ReadMultiLinesFile returns the input as a slice of lines.
 func ReadMultiLinesFile() ([]string, error) {
-	inputSlice := make([]string, 0)
-	filepath, err := getInputFromCwdPath()
-	if err != nil {
-		return inputSlice, err
-	}
-
-	file, closeFile, err := readFile(filepath)
-	defer closeFile()
+	input, err := ReadInput()
 	if err != nil {
 		return nil, err
 	}
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		inputSlice = append(inputSlice, scanner.Text())
-	}
-	return inputSlice, nil
+	return strings.Split(input, "\n"), nil
 }
 
-// ReadMultiLinesFile reads and returns the input for cwd as slice of string
+// ReadMultiColumnsFile splits each line on whitespace and returns the input by column:
+// result[0] is the first column, result[1] the second, and so on.
 func ReadMultiColumnsFile() ([][]string, error) {
-	inputSlice := make([][]string, 0)
-	filepath, err := getInputFromCwdPath()
+	lines, err := ReadMultiLinesFile()
 	if err != nil {
 		return nil, err
 	}
-
-	file, closeFile, err := readFile(filepath)
-	defer closeFile()
-	if err != nil {
-		return nil, err
+	var columns [][]string
+	for _, line := range lines {
+		for i, field := range strings.Fields(line) {
+			if i == len(columns) {
+				columns = append(columns, nil)
+			}
+			columns[i] = append(columns[i], field)
+		}
 	}
-
-	scanner := bufio.NewScanner(file)
-	// Initialize slices for the columns
-	var column1 []string
-	var column2 []string
-	for scanner.Scan() {
-		line := scanner.Text()
-		columns := strings.Fields(line) // strings.Fields splits the string by whitespace
-		column1 = append(column1, columns[0])
-		column2 = append(column2, columns[1])
-	}
-	inputSlice = append(inputSlice, column1, column2)
-
-	return inputSlice, nil
+	return columns, nil
 }
 
+// ReadMultiColumnsIntFile is ReadMultiColumnsFile with every value turned into an int.
 func ReadMultiColumnsIntFile() ([][]int, error) {
-	inputSlice := make([][]int, 0)
-	filepath, err := getInputFromCwdPath()
+	columns, err := ReadMultiColumnsFile()
 	if err != nil {
 		return nil, err
 	}
-
-	file, closeFile, err := readFile(filepath)
-	defer closeFile()
-	if err != nil {
-		return nil, err
+	result := make([][]int, len(columns))
+	for i, column := range columns {
+		for _, value := range column {
+			n, err := strconv.Atoi(value)
+			if err != nil {
+				return nil, fmt.Errorf("column %d: %w", i, err)
+			}
+			result[i] = append(result[i], n)
+		}
 	}
-	scanner := bufio.NewScanner(file)
-
-	// Initialize slices for the columns
-	var column1 []int
-	var column2 []int
-	for scanner.Scan() {
-		line := scanner.Text()
-		columns := strings.Fields(line) // strings.Fields splits the string by whitespace
-		columnItem1, _ := strconv.Atoi(columns[0])
-		columnItem2, _ := strconv.Atoi(columns[1])
-		column1 = append(column1, columnItem1)
-		column2 = append(column2, columnItem2)
-	}
-	inputSlice = append(inputSlice, column1, column2)
-
-	return inputSlice, nil
+	return result, nil
 }
-
-// ----------------------------------------------------------------------------------------------------
-// ----------------------------------------------------------------------------------------------------
-// ----------------------------------------------------------------------------------------------------
-// ----------------------------------------------------------------------------------------------------
-// MultipleLinesNumbers returns the input file if it contains multiple lines of text which are numbers
-// func MultipleLinesNumbers(fileName string) ([]int, error) {
-// 	inputSlice := make([]int, 0)
-// 	file, err := os.Open(fileName)
-// 	if err != nil {
-// 		return inputSlice, err
-// 	}
-// 	scanner := bufio.NewScanner(file)
-// 	for scanner.Scan() {
-// 		thisNumber, _ := strconv.Atoi(scanner.Text())
-// 		inputSlice = append(inputSlice, thisNumber)
-// 	}
-// 	err = file.Close()
-// 	if err != nil {
-// 		return inputSlice, err
-// 	}
-// 	return inputSlice, nil
-// }
-//
-//
-//
-//
