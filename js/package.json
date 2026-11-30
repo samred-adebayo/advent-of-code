@@ -1,0 +1,13 @@
+{
+  "name": "aoc",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.13.1",
+      "onFail": "download"
+    }
+  }
+}
