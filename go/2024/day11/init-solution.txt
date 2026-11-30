@@ -1,0 +1,52 @@
+package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+// splitNumber splits a number into two halves, returning them as integers.
+func splitNumber(num int) (int, int) {
+	numStr := strconv.Itoa(num)
+	mid := len(numStr) / 2
+	left, _ := strconv.Atoi(numStr[:mid])
+	right, _ := strconv.Atoi(numStr[mid:])
+	return left, right
+}
+
+// simulateBlink simulates one blink and returns the new arrangement of stones.
+func simulateBlink(stones []int) []int {
+	newStones := []int{}
+
+	for _, stone := range stones {
+		switch {
+		case stone == 0:
+			// Rule 1: 0 becomes 1
+			newStones = append(newStones, 1)
+		case len(strconv.Itoa(stone))%2 == 0:
+			// Rule 2: Split into two stones
+			left, right := splitNumber(stone)
+			newStones = append(newStones, left, right)
+		default:
+			// Rule 3: Multiply by 2024
+			newStones = append(newStones, stone*2024)
+		}
+	}
+
+	return newStones
+}
+
+func main() {
+	// Initial arrangement of stones
+	// stones := []int{125, 17}
+	stones := []int{0, 27, 5409930, 828979, 4471, 3, 68524, 170}
+	iterations := 75
+
+	for i := 0; i < iterations; i++ {
+		stones = simulateBlink(stones)
+		fmt.Printf("After %d blinks: %d stones\n", i+1, len(stones))
+	}
+
+	// Output the total number of stones after 25 blinks
+	fmt.Printf("Total number of stones after %d blinks: %d\n", iterations, len(stones))
+}

@@ -1,0 +1,54 @@
+package main
+
+import (
+	"fmt"
+	"regexp"
+	"strconv"
+)
+
+// Parse the input text and convert it into a slice of Machine structs
+func parseMachines(input string) ([]Machine, error) {
+	// Create a regular expression to match the lines containing coordinates
+	re := regexp.MustCompile(`Button A: X\+(\d+), Y\+(\d+)\nButton B: X\+(\d+), Y\+(\d+)\nPrize: X=(\d+), Y=(\d+)`)
+
+	// Initialize a slice to store the parsed machines
+	var machines []Machine
+
+	// Find all matches in the input text
+	matches := re.FindAllStringSubmatch(input, -1)
+
+	// Iterate through each match and extract the values
+	for _, match := range matches {
+		// Convert the extracted strings to integers
+		ax, _ := strconv.Atoi(match[1])
+		ay, _ := strconv.Atoi(match[2])
+		bx, _ := strconv.Atoi(match[3])
+		by, _ := strconv.Atoi(match[4])
+		px, _ := strconv.Atoi(match[5])
+		py, _ := strconv.Atoi(match[6])
+
+		// Create a new Machine struct and append it to the slice
+		machines = append(machines, Machine{
+			Ax: ax, Ay: ay, Bx: bx, By: by, Px: px, Py: py,
+		})
+	}
+
+	return machines, nil
+}
+
+func parse() {
+
+	// Parse the input text into a slice of Machine structs
+	machines, err := parseMachines(input)
+	if err != nil {
+		fmt.Println("Error parsing machines:", err)
+		return
+	}
+
+	// Output the result
+	fmt.Println("machines := []Machine{")
+	for _, m := range machines {
+		fmt.Printf("\t{%d, %d, %d, %d, %d, %d},\n", m.Ax, m.Ay, m.Bx, m.By, m.Px, m.Py)
+	}
+	fmt.Println("}")
+}

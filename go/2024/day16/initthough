@@ -1,0 +1,137 @@
+package main
+
+import (
+	"container/heap"
+	"fmt"
+)
+
+const (
+	Inf = int(1e9) // A large number to represent infinite distance
+)
+
+type Point struct {
+	x, y, direction, score int
+}
+
+type PriorityQueue []*Point
+
+// Implement heap.Interface for PriorityQueue
+func (pq PriorityQueue) Len() int {
+	return len(pq)
+}
+
+func (pq PriorityQueue) Less(i, j int) bool {
+	return pq[i].score < pq[j].score // Min-heap based on score
+}
+
+func (pq *PriorityQueue) Swap(i, j int) {
+	(*pq)[i], (*pq)[j] = (*pq)[j], (*pq)[i] // Dereference the pointer to access the underlying slice
+}
+
+func (pq *PriorityQueue) Push(x interface{}) {
+	*pq = append(*pq, x.(*Point))
+}
+
+func (pq *PriorityQueue) Pop() interface{} {
+	old := *pq
+	n := len(old)
+	item := old[n-1]
+	*pq = old[0 : n-1]
+	return item
+}
+
+// Directions: 0 -> East, 1 -> North, 2 -> West, 3 -> South
+var directions = [4][2]int{
+	{1, 0},  // East
+	{0, -1}, // North
+	{-1, 0}, // West
+	{0, 1},  // South
+}
+
+var deltas = [][2]int{
+	{0, 1},  // Move East
+	{-1, 0}, // Move North
+	{0, -1}, // Move West
+	{1, 0},  // Move South
+}
+
+func bfs(maze [][]rune, startX, startY, endX, endY int) int {
+	n, m := len(maze), len(maze[0])
+
+	// Priority queue to perform the BFS with a priority on the minimum score
+	pq := &PriorityQueue{}
+	heap.Init(pq)
+
+	// Initialize distances
+	dist := make([][][]int, n)
+	for i := 0; i < n; i++ {
+		dist[i] = make([][]int, m)
+		for j := 0; j < m; j++ {
+			for k := 0; k < 4; k++ {
+				dist[i][j] = append(dist[i][j], Inf)
+			}
+		}
+	}
+
+	// Start state (x, y, direction, score)
+	heap.Push(pq, &Point{startX, startY, 0, 0})
+	dist[startX][startY][0] = 0
+
+	// BFS with priority queue
+	for pq.Len() > 0 {
+		curr := heap.Pop(pq).(*Point)
+
+		x, y, dir, score := curr.x, curr.y, curr.direction, curr.score
+
+		// If we've reached the end point, return the score
+		if x == endX && y == endY {
+			return score
+		}
+
+		// Move forward
+		newX, newY := x+deltas[dir][0], y+deltas[dir][1]
+		if newX >= 0 && newX < n && newY >= 0 && newY < m && maze[newX][newY] != '#' {
+			if score+1 < dist[newX][newY][dir] {
+				dist[newX][newY][dir] = score + 1
+				heap.Push(pq, &Point{newX, newY, dir, score + 1})
+			}
+		}
+
+		// Rotate clockwise
+		newDir := (dir + 1) % 4
+		if score+1000 < dist[x][y][newDir] {
+			dist[x][y][newDir] = score + 1000
+			heap.Push(pq, &Point{x, y, newDir, score + 1000})
+		}
+
+		// Rotate counterclockwise
+		newDir = (dir + 3) % 4
+		if score+1000 < dist[x][y][newDir] {
+			dist[x][y][newDir] = score + 1000
+			heap.Push(pq, &Point{x, y, newDir, score + 1000})
+		}
+	}
+
+	// If we exit the loop without finding a solution, return a large number
+	return Inf
+}
+
+func main() {
+	// Example maze
+	maze := [][]rune{
+		{'#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#'},
+		{'#', '.', '.', '.', '.', '#', '.', '.', '.', '.', '#', '.', '.', 'E', '#'},
+		{'#', '.', '#', '#', '#', '.', '#', '#', '#', '#', '.', '#', '#', '.', '#'},
+		{'#', '.', '.', '.', '#', '.', '#', '.', '.', '.', '#', '.', '.', '#', '#'},
+		{'#', '.', '#', '#', '#', '#', '.', '.', '#', '.', '#', '.', '#', '.', '#'},
+		{'#', '.', '#', '#', '.', '.', '.', '.', '#', '#', '.', '.', '.', '#', '#'},
+		{'#', '#', '#', '#', '#', '.', '#', '#', '.', '#', '#', '#', '#', '.', '#'},
+		{'#', '.', '#', '#', '#', '#', '#', '.', '.', '.', '#', '#', '.', '#', '#'},
+		{'#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#'},
+		{'#', 'S', '.', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#', '#'},
+	}
+
+	startX, startY, endX, endY := 9, 1, 1, 13
+	result := bfs(maze, startX, startY, endX, endY)
+	fmt.Println("Minimum score:", result)
+}

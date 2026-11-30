@@ -1,0 +1,59 @@
+package main
+
+import (
+	"fmt"
+	"math"
+)
+
+type Machine struct {
+	Ax, Ay, Bx, By, Px, Py int
+}
+
+// Function to calculate the minimum tokens to align the claw with the prize
+func minimumTokens(machine Machine, maxPresses int) int {
+	minTokens := math.MaxInt
+
+	for a := 0; a <= maxPresses; a++ {
+		for b := 0; b <= maxPresses; b++ {
+			x := a*machine.Ax + b*machine.Bx
+			y := a*machine.Ay + b*machine.By
+
+			if x == machine.Px && y == machine.Py {
+				cost := a*3 + b*1
+				if cost < minTokens {
+					minTokens = cost
+				}
+			}
+		}
+	}
+
+	if minTokens == math.MaxInt {
+		return -1 // No valid solution
+	}
+	return minTokens
+}
+
+func main() {
+	machines, _ := parseMachines(realnputOne)
+	// machines := []Machine{
+	// 	{Ax: 94, Ay: 34, Bx: 22, By: 67, Px: 8400, Py: 5400},
+	// 	{Ax: 26, Ay: 66, Bx: 67, By: 21, Px: 12748, Py: 12176},
+	// 	{Ax: 17, Ay: 86, Bx: 84, By: 37, Px: 7870, Py: 6450},
+	// 	{Ax: 69, Ay: 23, Bx: 27, By: 71, Px: 18641, Py: 10279},
+	// }
+
+	maxPresses := 100
+	totalTokens := 0
+	numPrizes := 0
+
+	for _, machine := range machines {
+		cost := minimumTokens(machine, maxPresses)
+		if cost != -1 {
+			numPrizes++
+			totalTokens += cost
+		}
+	}
+
+	fmt.Printf("Number of prizes won: %d\n", numPrizes)
+	fmt.Printf("Total tokens spent: %d\n", totalTokens)
+}

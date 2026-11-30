@@ -1,0 +1,41 @@
+Sure! Let's walk through the given C++ code [https://github.com/zanj0/AdventOfCode2024] and translate it into Go to solve the problem.
+
+Key Points in the C++ Code:
+Grid Setup: The grid size is 71x71.
+Bad Coordinates: The code keeps track of corrupted memory coordinates (bad) as a list of pairs (x, y).
+Breadth-First Search (BFS): It uses BFS to calculate the minimum steps to reach the bottom-right corner.
+Binary Search: The code performs binary search to find the optimal number of corrupted positions (bad) that need to be taken into account when calculating the path.
+Structure of the Go Translation:
+We'll replicate the same structure in Go:
+
+Grid Setup: Create a 2D grid to mark corrupted memory (#).
+BFS Implementation: Use a queue to explore the grid from (0,0) to (70,70).
+Binary Search: We will perform a binary search over the list of corrupted positions (bad) to minimize the number of steps taken.
+
+
+
+
+Explanation of the Go Code:
+Grid Initialization:
+
+We initialize a 71x71 grid where each position is initially marked as safe (.).
+The bad list contains corrupted positions. For part 1, we mark the first 1024 positions as corrupted (#).
+BFS Function:
+
+We use BFS to find the shortest path from the top-left corner (0,0) to the bottom-right corner (70,70). BFS is implemented using a queue.
+We track the minimum number of steps to reach each position in the dist array.
+Binary Search:
+
+The binary search checks different subsets of the corrupted positions (bad) to find the earliest position that causes a path to become blocked. It progressively marks more positions as corrupted and runs BFS after each step.
+If BFS finds a path, it continues the binary search with a larger set of corrupted positions; otherwise, it narrows down the search.
+Input and Output:
+
+The program reads the input coordinates of the corrupted positions, processes them, and then performs the BFS and binary search to find the required results.
+Finally, it prints the result for part 1 (minimum steps to the exit with 1024 bytes falling) and part 2 (the earliest corrupted byte that causes a block in the path).
+How to Run:
+Save the input into a file (e.g., input.txt).
+Compile and run the Go program.
+The program will print the results for both parts.
+
+
+This solution mimics the C++ solution you provided and adapts it to Go with the necessary BFS and binary search components.
