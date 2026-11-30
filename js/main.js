@@ -28,7 +28,8 @@ import { repoRoot } from "./util/input.js";
  *
  * @type {string}
  */
-const dayTemplate = `import { readLines } from "../util/input.js";
+const dayTemplate = `// @ts-check
+import { readLines } from "../util/input.js";
 
 /**
  * @param {string[]} lines

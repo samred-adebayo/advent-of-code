@@ -19,6 +19,22 @@ js/
 `js/` (downloading it if needed), whatever your global default is. To move to a newer
 version later: `vp env pin <version> --target dev-engines --force`.
 
+## Types without installing anything
+
+`main.js` and `util/` are typed with JSDoc comments (`@param`, `@returns` and so on), so
+any editor running the TypeScript language server (Zed, Neovim with `ts_ls` or `vtsls`)
+shows descriptions and types on hover.
+
+Every new day starts with `// @ts-check` on its first line. That turns on type checking
+for that file, so mistakes like calling a string method on the `number[]` from `ints()`
+get underlined. It works with no `jsconfig.json`, `package.json` dependencies or
+`node_modules`, because the days only use plain JS and `util/`, and the types come from
+the JSDoc there.
+
+The one catch: Node's own APIs (`node:fs`, `process`, …) have no types without installing
+`@types/node`, so using them in a day shows an error. Keep Node APIs in `util/`, where
+they aren't type-checked.
+
 ## Everyday use
 
 Run these from this `js/` folder:
