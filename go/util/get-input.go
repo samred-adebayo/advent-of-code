@@ -75,6 +75,25 @@ func ReadMultiLinesFile() ([]string, error) {
 	return strings.Split(input, "\n"), nil
 }
 
+// ReadMultiLinesIntFile returns the input as a slice of ints, one per line.
+// Spaces around a number are ignored. A line that isn't a single int,
+// including a blank line, is an error that says which line it was.
+func ReadMultiLinesIntFile() ([]int, error) {
+	lines, err := ReadMultiLinesFile()
+	if err != nil {
+		return nil, err
+	}
+	nums := make([]int, len(lines))
+	for i, line := range lines {
+		n, err := strconv.Atoi(strings.TrimSpace(line))
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
+		}
+		nums[i] = n
+	}
+	return nums, nil
+}
+
 // ReadMultiColumnsFile splits each line on whitespace and returns the input by column:
 // result[0] is the first column, result[1] the second, and so on.
 func ReadMultiColumnsFile() ([][]string, error) {
